@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Queue – Time Complexity Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { margin: 0; padding: 30px; background: linear-gradient(135deg, #6a11cb, #2575fc); color: #333; }
+
+        .container { max-width: 1100px; margin: auto; background: #fff; padding: 30px; border-radius: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); animation: fadeIn 0.6s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        h1 { text-align: center; margin-bottom: 10px; }
+        .badge { display: inline-block; padding: 6px 12px; background: #e8f5e9; color: #2e7d32; border-radius: 20px; font-size: 13px; margin-bottom: 20px; }
+        .input-card { display: flex; gap: 10px; margin-bottom: 25px; }
+        input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #ccc; font-size: 15px; }
+        input:focus { outline: none; border-color: #6a11cb; box-shadow: 0 0 8px rgba(106,17,203,0.3); }
+        button { padding: 12px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; transition: 0.3s ease; }
+        .primary { background: linear-gradient(135deg, #6a11cb, #2575fc); color: #fff; }
+        .primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(37,117,252,0.5); }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        th { background: #f5f5f5; }
+        tr:hover { background: #f9f9ff; }
+        .chart-card { margin-top: 35px; }
+        canvas { max-height: 320px; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 9999; }
+        .modal-box { width: 700px; max-width: 95%; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: fadeIn 0.3s ease; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .modal-close { cursor: pointer; font-size: 20px; font-weight: bold; }
+
+        .info-icon { display: inline-flex; align-items: center; justify-content: center; margin-left: 8px; cursor: pointer; font-size: 22px; color: #2575fc; animation: infoPulse 1.6s infinite; }
+        .info-icon:hover { animation: none; transform: scale(1.2) rotate(5deg); }
+        @keyframes infoPulse { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37,117,252,0.7); } 70% { transform: scale(1.15); box-shadow: 0 0 0 12px rgba(37,117,252,0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(37,117,252,0); } }
+
+        .thank-btn { display: inline-block; padding: 12px 24px; background: #22c55e; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; transition: 0.2s ease; }
+        .thank-btn:hover { background: #16a34a; transform: translateY(-2px); }
+
+        /* ══════════════ PHYSICAL QUEUE ANIMATION CARD ══════════════ */
+        .queue-anim-card { max-width: 1100px; margin: 24px auto; background: #fff; border-radius: 14px; padding: 24px 28px 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); animation: fadeIn 0.9s ease; }
+        .queue-anim-card h3 { text-align: center; font-size: 15px; color: #6a11cb; margin: 0 0 4px; }
+        .q-subtitle { text-align: center; font-size: 11px; color: #aaa; margin-bottom: 16px; }
+
+        .q-cap-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; justify-content: center; font-size: 11px; color: #555; }
+        .q-cap-bar-wrap { flex: 1; max-width: 320px; background: #eee; border-radius: 4px; height: 6px; overflow: hidden; }
+        .q-cap-bar-fill { height: 100%; background: linear-gradient(90deg, #6a11cb, #2575fc); border-radius: 4px; transition: width 0.4s ease; }
+
+        .q-scene { display: flex; align-items: center; justify-content: center; gap: 0; overflow-x: auto; padding: 4px 0 8px; }
+
+        .q-end { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; flex-shrink: 0; }
+        .q-end .q-arrow { font-size: 26px; color: #7c3aed; line-height: 1; }
+        .q-end .q-arrow.left-arrow  { animation: bounceLeft  1.1s ease-in-out infinite; }
+        .q-end .q-arrow.right-arrow { animation: bounceRight 1.1s ease-in-out infinite; }
+        @keyframes bounceLeft  { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+        @keyframes bounceRight { 0%,100% { transform: translateX(0); } 50% { transform: translateX(6px);  } }
+        .q-end-text { font-size: 9px; font-weight: 700; color: #7c3aed; letter-spacing: 0.8px; text-align: center; line-height: 1.4; }
+
+        /* THE TUBE — open on left and right */
+        .q-tube {
+            display: flex; flex-direction: row; align-items: stretch;
+            border-top: 3px solid #7c3aed;
+            border-bottom: 3px solid #7c3aed;
+            border-left: none;   /* OPEN FRONT */
+            border-right: none;  /* OPEN REAR  */
+            background: linear-gradient(180deg, #faf5ff 0%, #f3f0ff 100%);
+            min-height: 64px; padding: 7px 4px; gap: 5px;
+            position: relative; overflow: visible;
+        }
+        .q-tube::before {
+            content: ''; position: absolute;
+            top: -3px; left: 0; right: 0; height: 3px;
+            background: repeating-linear-gradient(to right, #7c3aed 0, #7c3aed 5px, transparent 5px, transparent 14px);
+        }
+
+        .q-block { min-width: 68px; background: linear-gradient(135deg,#f3f0ff,#e8f0ff); border: 2px solid #b39ddb; border-radius: 6px; padding: 6px 8px 4px; font-size: 13px; font-weight: 600; color: #4a148c; text-align: center; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex-shrink: 0; }
+        .q-block.is-front { background: linear-gradient(135deg,#ede7f6,#d1c4e9); border-color: #7c3aed; box-shadow: 0 0 0 2px rgba(124,58,237,0.3); }
+        .q-block.is-rear  { background: linear-gradient(135deg,#e8f0ff,#dbeafe); border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.25); }
+        .q-block-lbl { font-size: 8px; font-weight: 700; letter-spacing: 0.5px; }
+        .q-block.is-front .q-block-lbl { color: #7c3aed; }
+        .q-block.is-rear  .q-block-lbl { color: #3b82f6; }
+
+        .q-empty-slot { min-width: 68px; border: 2px dashed #e0e0e0; border-radius: 6px; padding: 6px 8px; font-size: 10px; color: #ccc; text-align: center; font-style: italic; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: transparent; }
+
+        /* enqueue: slide in from RIGHT */
+        .q-block.enqueuing { animation: qSlideInRight 0.45s cubic-bezier(0.34,1.56,0.64,1) both; }
+        @keyframes qSlideInRight {
+            from { opacity: 0; transform: translateX(55px) scale(0.8); background: linear-gradient(135deg,#d1fae5,#a7f3d0); border-color: #10b981; }
+            to   { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        /* dequeue: fly out LEFT */
+        .q-block.dequeuing { animation: qSlideOutLeft 0.38s ease-in forwards; }
+        @keyframes qSlideOutLeft {
+            0%   { opacity: 1; transform: translateX(0) scale(1); }
+            35%  { opacity: 1; transform: translateX(-16px) scale(1.06); border-color: #ef4444; background: linear-gradient(135deg,#fee2e2,#fecaca); }
+            100% { opacity: 0; transform: translateX(-75px) scale(0.65); }
+        }
+
+        .q-op-flash { text-align: center; font-size: 11px; font-weight: 600; padding: 6px 10px; border-radius: 8px; opacity: 0; transition: opacity 0.3s; margin-top: 14px; min-height: 28px; }
+        .q-op-flash.show    { opacity: 1; }
+        .q-op-flash.enqueue { background: #e8f5e9; color: #2e7d32; }
+        .q-op-flash.dequeue { background: #fce4ec; color: #c62828; }
+        .q-op-flash.empty   { background: #fff3e0; color: #e65100; }
+    </style>
+</head>
+<body>
+
+<!-- MAIN VISUALIZER -->
+<div class="container">
+    <h1>🚦 Queue Visualizer
+        <span class="info-icon" onclick="openInfoModal()">ℹ️ Learn and understand concept</span>
+    </h1>
+    <div class="badge">Time Complexity: Enqueue → O(1), Dequeue → O(n)</div>
+
+    <div class="input-card">
+        <div>
+            <input type="number" id="queueSizeInput" placeholder="Enter queue size" min="1" oninput="onQueueSizeInput()">
+            <input type="number" id="queueCharInput" placeholder="Enter character limit" min="1">
+        </div>
+        <input type="text" id="valueInput" placeholder="Enter value">
+        <button class="primary" onclick="enqueueItem()">➡ Enqueue</button>
+        <button class="primary" onclick="dequeueItem()">⬅ Dequeue</button>
+    </div>
+
+    <h3>Queue Elements (Front shown first)</h3>
+    <table>
+        <thead><tr><th>Position</th><th>Value</th><th>Front</th></tr></thead>
+        <tbody id="queueTable"></tbody>
+    </table>
+
+    <div id="complexityBox" style="margin-top:15px;padding:10px;border:1px solid #ccc;width:60%;background:#f9f9f9">
+        <b>Last Operation</b><br>
+        Time Complexity : <span id="timeComplexity">-</span><br>
+        Space Complexity : <span id="spaceComplexity">-</span><br>
+        Time Taken (ms) : <span id="timeTaken">-</span><br>
+        Last Value : <span id="dequeuedValue">-</span>
+    </div>
+
+    <div class="chart-card">
+        <h3>📈 Operation Time Taken (ms)</h3>
+        <canvas id="timeChart"></canvas>
+    </div>
+</div>
+
+
+<!-- PHYSICAL QUEUE ANIMATION — between content and finish button -->
+<div class="queue-anim-card">
+    <h3>🚇 Physical Queue Memory</h3>
+    <p class="q-subtitle">Horizontal tube · open on both ends · FIFO — elements enter from REAR ➡ &nbsp; exit from FRONT ⬅</p>
+
+    <div class="q-cap-row">
+        <span>Used: <b id="qAnimUsed">0</b></span>
+        <div class="q-cap-bar-wrap"><div class="q-cap-bar-fill" id="qCapFill" style="width:0%"></div></div>
+        <span>Capacity: <b id="qAnimCap">–</b></span>
+    </div>
+
+    <div class="q-scene">
+        <!-- LEFT: FRONT / DEQUEUE -->
+        <div class="q-end">
+            <span class="q-arrow left-arrow">←</span>
+            <span class="q-end-text">FRONT<br>DEQUEUE</span>
+        </div>
+
+        <!-- horizontal tube (no left/right borders = open ends) -->
+        <div class="q-tube" id="qTube">
+            <div style="font-size:11px;color:#ccc;font-style:italic;padding:8px 20px;display:flex;align-items:center;">
+                Enter queue size to begin
+            </div>
+        </div>
+
+        <!-- RIGHT: REAR / ENQUEUE -->
+        <div class="q-end">
+            <span class="q-arrow right-arrow">→</span>
+            <span class="q-end-text">REAR<br>ENQUEUE</span>
+        </div>
+    </div>
+
+    <div class="q-op-flash" id="qOpFlash"></div>
+</div>
+
+
+<!-- finish button -->
+<div style="text-align:center; margin:0 0 40px;">
+    <a href="/thank-you" class="thank-btn">Finish &amp; Go to Thank You Page</a>
+</div>
+
+
+<!-- info modal -->
+<div class="modal-overlay" id="infoModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>📘 Queue (Linear Data Structure – FIFO)</h3>
+            <span class="modal-close" onclick="closeInfoModal()">✖</span>
+        </div>
+        <p>A <b>Queue</b> is a linear data structure that follows the <b>FIFO principle (First In First Out)</b>.</p>
+        <p>The element inserted first is removed first. A queue has two ends: <b>front</b> and <b>rear</b>.</p>
+        <ul>
+            <li>🔹 Insertion is done at the <b>rear</b> (right side)</li>
+            <li>🔹 Deletion is done from the <b>front</b> (left side)</li>
+            <li>🔹 Direct access to middle elements is not allowed</li>
+        </ul>
+        <p><b>Example:</b></p>
+        <p style="background:#f4f4f4;padding:8px;border-radius:6px;">queue = [10, 20, 30, 40]<br>front → 10 &nbsp;&nbsp; rear → 40</p>
+        <p><b>Common Operations:</b></p>
+        <ul>
+            <li>Enqueue (insert at rear) – O(1)</li>
+            <li>Dequeue (remove from front) – O(1)</li>
+            <li>Front / Peek – O(1)</li>
+            <li>Traversal – O(n)</li>
+        </ul>
+        <p><b>Real-world examples:</b></p>
+        <ul>
+            <li>People standing in a line</li>
+            <li>Printer job scheduling</li>
+            <li>CPU task scheduling</li>
+            <li>Network packet processing</li>
+        </ul>
+        <hr style="margin:14px 0">
+        <div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:8px;">
+            <iframe src="https://www.youtube.com/embed/okr-XE8yTO8" title="Queue Data Structure"
+                style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+        <div style="text-align:right;margin-top:12px;">
+            <button onclick="closeInfoModal()" style="padding:6px 14px;border:none;border-radius:6px;background:#333;color:#fff;cursor:pointer;">Close</button>
+        </div>
+    </div>
+</div>
+
+
+<script>
+/* ═══════════════════════════ PHYSICAL QUEUE ANIMATION ═══════════════════════════ */
+let qAnimArray = [];   // index 0 = FRONT (left), last = REAR (right)
+let qAnimCap   = null;
+
+function onQueueSizeInput() {
+    const val = parseInt(document.getElementById('queueSizeInput').value);
+    if (!val || val <= 0) { qAnimCap = null; qAnimArray = []; qRender([], null); return; }
+    qAnimCap = val;
+    qRender(qAnimArray, null);
+}
+
+function qRender(arr, op) {
+    if (arr !== null) qAnimArray = [...arr];
+    const tube = document.getElementById('qTube');
+
+    document.getElementById('qAnimUsed').textContent = qAnimArray.length;
+    document.getElementById('qAnimCap').textContent  = qAnimCap || '–';
+    const pct = qAnimCap ? Math.min((qAnimArray.length / qAnimCap) * 100, 100) : 0;
+    document.getElementById('qCapFill').style.width  = pct + '%';
+
+    tube.innerHTML = '';
+
+    if (!qAnimCap) {
+        tube.innerHTML = `<div style="font-size:11px;color:#ccc;font-style:italic;padding:8px 20px;display:flex;align-items:center;">Enter queue size to begin</div>`;
+        return;
+    }
+
+    for (let i = 0; i < qAnimCap; i++) {
+        if (i < qAnimArray.length) {
+            const isFront = (i === 0);
+            const isRear  = (i === qAnimArray.length - 1);
+            const isBoth  = (qAnimArray.length === 1);
+
+            const block = document.createElement('div');
+            block.className = 'q-block' +
+                (!isBoth && isFront ? ' is-front' : '') +
+                (!isBoth && isRear  ? ' is-rear'  : '') +
+                (isBoth             ? ' is-front'  : '') +
+                (op === 'enqueue' && isRear ? ' enqueuing' : '');
+
+            const valEl = document.createElement('span');
+            valEl.textContent = qAnimArray[i];
+            block.appendChild(valEl);
+
+            if (isBoth || isFront || isRear) {
+                const lbl = document.createElement('span');
+                lbl.className = 'q-block-lbl';
+                lbl.textContent = isBoth ? 'FRONT=REAR' : (isFront ? 'FRONT' : 'REAR');
+                block.appendChild(lbl);
+            }
+
+            tube.appendChild(block);
+        } else {
+            const slot = document.createElement('div');
+            slot.className = 'q-empty-slot';
+            slot.textContent = 'empty';
+            tube.appendChild(slot);
+        }
+    }
+}
+
+function qFlash(type, msg) {
+    const el = document.getElementById('qOpFlash');
+    el.className = 'q-op-flash ' + type + ' show';
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function qAnimDequeue(callback) {
+    const tube  = document.getElementById('qTube');
+    const front = tube.querySelectorAll('.q-block')[0];
+    if (front) { front.classList.add('dequeuing'); setTimeout(callback, 400); }
+    else { callback(); }
+}
+
+/* ═══════════════════════════ ORIGINAL JS ═══════════════════════════ */
+let chart = null, timeLabels = [], timeData = [], maxQueueSize = null;
+
+const charLimitInput = document.getElementById("queueCharInput");
+const valueInputBox  = document.getElementById("valueInput");
+let lastAlertShown = false;
+
+["input","change"].forEach(evt => {
+    valueInputBox.addEventListener(evt, function() {
+        const limit = parseInt(charLimitInput.value);
+        if (!limit || limit <= 0) return;
+        if (this.value.length > limit) {
+            if (!lastAlertShown) { alert("You have reached the character limit ("+limit+")"); lastAlertShown = true; }
+            this.value = this.value.slice(0, limit);
+        } else { lastAlertShown = false; }
+    });
+});
+
+function renderTable(arr) {
+    const tbody = document.getElementById("queueTable");
+    tbody.innerHTML = "";
+    arr.forEach((v, i) => {
+        tbody.innerHTML += `<tr><td>${i}</td><td>${v}</td><td>${i===0?"⬅ FRONT":""}</td></tr>`;
+    });
+}
+
+function enqueueItem() {
+    const sizeInput = document.getElementById("queueSizeInput");
+    const sizeVal   = parseInt(sizeInput.value);
+    if (!maxQueueSize) {
+        if (!sizeVal || sizeVal <= 0) { alert("Please enter queue size first"); return; }
+        maxQueueSize = sizeVal; qAnimCap = sizeVal;
+        sizeInput.disabled = true;
+        qRender(qAnimArray, null);
+    }
+    const value = document.getElementById("valueInput").value.trim();
+    if (!value) { alert("Enter a value"); return; }
+    if (document.querySelectorAll("#queueTable tr").length >= maxQueueSize) {
+        alert("Queue is full! (limit: " + maxQueueSize + ")"); return;
+    }
+    fetch("/queue/enqueue", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({value}) })
+    .then(r=>r.json()).then(data => {
+        showStats(data); renderTable(data.array);
+        timeLabels.push(`${value}:Enqueue`); timeData.push((data.time*1000).toFixed(6));
+        renderChart();
+        document.getElementById("valueInput").value = "";
+        document.getElementById("dequeuedValue").innerText = value;
+        qRender(data.array, 'enqueue');
+        qFlash('enqueue', `➡ Enqueued "${value}" at REAR`);
+    });
+}
+
+function dequeueItem() {
+    fetch("/queue/dequeue", { method:"POST", headers:{"Content-Type":"application/json"} })
+    .then(r=>r.json()).then(data => {
+        if (!data.success) { alert("Queue is empty"); qFlash('empty','⚠️ Queue is empty!'); return; }
+        qAnimDequeue(() => {
+            showStats(data); renderTable(data.array);
+            const val = data.dequeued;
+            document.getElementById("dequeuedValue").innerText = val;
+            timeLabels.push(`${val}:Dequeue`); timeData.push((data.time*1000).toFixed(6));
+            renderChart();
+            qRender(data.array, 'dequeue');
+            qFlash('dequeue', `⬅ Dequeued "${val}" from FRONT`);
+        });
+    });
+}
+
+function showStats(data) {
+    document.getElementById("timeComplexity").innerText  = data.complexity || "-";
+    document.getElementById("spaceComplexity").innerText = data.space_complexity || "-";
+    document.getElementById("timeTaken").innerText       = (data.time*1000).toFixed(6);
+}
+
+function renderChart() {
+    const ctx = timeChart.getContext("2d");
+    if (chart) chart.destroy();
+    const colors = ["blue","red","yellow","purple","pink","green","brown"];
+    chart = new Chart(ctx, { type:"bar", data:{ labels:timeLabels, datasets:[{ label:"Time (ms)", data:timeData, backgroundColor:timeData.map((_,i)=>colors[i%colors.length]) }] }, options:{ responsive:true, scales:{y:{beginAtZero:true}} } });
+}
+
+window.onload = function() {
+    fetch("/queue").then(r=>r.json()).then(data => { renderTable(data.array); qRender(data.array, null); });
+};
+
+function openInfoModal()  { document.getElementById("infoModal").style.display = "flex"; }
+function closeInfoModal() { document.getElementById("infoModal").style.display = "none"; }
+</script>
+
+</body>
+</html>

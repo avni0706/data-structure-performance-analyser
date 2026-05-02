@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Array – Time Complexity Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: #333;
+        }
+
+        .page-layout {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            margin: auto;
+            align-items: flex-start;
+        }
+
+        .container {
+            flex: 1;
+            min-width: 0;
+            background: #fff;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            animation: fadeIn 0.6s ease;
+        }
+
+        .array-anim-panel {
+            width: 310px;
+            flex-shrink: 0;
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px 18px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            animation: fadeIn 0.8s ease;
+            position: sticky;
+            top: 30px;
+        }
+
+        .array-anim-panel h3 {
+            margin: 0 0 6px;
+            font-size: 15px;
+            color: #6a11cb;
+            text-align: center;
+        }
+
+        .anim-subtitle {
+            text-align: center;
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 18px;
+        }
+
+        .capacity-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        .capacity-bar-wrap {
+            background: #eee;
+            border-radius: 6px;
+            height: 6px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .capacity-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6a11cb, #2575fc);
+            border-radius: 6px;
+            transition: width 0.4s ease;
+        }
+
+        .array-track {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 60px;
+            overflow: visible;
+        }
+
+        .array-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideInRow 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+            position: relative;
+        }
+
+        @keyframes slideInRow {
+            from { opacity: 0; transform: translateX(40px) scale(0.8); }
+            to   { opacity: 1; transform: translateX(0) scale(1); }
+        }
+
+        @keyframes popOut {
+            0%   { opacity: 1; transform: scale(1); }
+            40%  { opacity: 1; transform: scale(1.15); }
+            100% { opacity: 0; transform: scale(0.5) translateX(30px); }
+        }
+
+        .array-row.removing {
+            animation: popOut 0.35s ease forwards;
+        }
+
+        .row-index {
+            font-size: 11px;
+            color: #aaa;
+            width: 18px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .array-box {
+            flex: 1;
+            background: linear-gradient(135deg, #f3f0ff, #e8f0ff);
+            border: 2px solid #b39ddb;
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a148c;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.3s, background 0.3s;
+        }
+
+        .array-box::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 60%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6), transparent);
+            animation: shimmer 0.7s ease forwards;
+        }
+
+        @keyframes shimmer {
+            to { left: 160%; }
+        }
+
+        .mem-addr {
+            position: absolute;
+            right: 6px; top: 4px;
+            font-size: 9px;
+            color: #bbb;
+            font-weight: 400;
+        }
+
+        .array-box.highlight {
+            background: linear-gradient(135deg, #fff9c4, #fff3e0);
+            border-color: #ff9800;
+        }
+
+        .array-box.comparing {
+            background: linear-gradient(135deg, #fff3cd, #ffe0b2) !important;
+            border-color: #ff9800 !important;
+            box-shadow: 0 0 0 3px rgba(255,152,0,0.35);
+            transform: scale(1.04);
+            transition: all 0.15s ease;
+        }
+
+        .array-box.swapping {
+            background: linear-gradient(135deg, #ede7f6, #d1c4e9) !important;
+            border-color: #7c3aed !important;
+            box-shadow: 0 0 0 4px rgba(124,58,237,0.4);
+            color: #4a00b4 !important;
+        }
+
+        .array-box.swap-done {
+            background: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
+            border-color: #10b981 !important;
+            transition: all 0.18s ease;
+        }
+
+        .array-box.new-item {
+            animation: bounceIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+
+        @keyframes bounceIn {
+            from { opacity: 0; transform: scale(0.5); background: #d1fae5; border-color: #22c55e; }
+            60%  { transform: scale(1.1); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+
+        .empty-slot {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: fadeSlotIn 0.3s ease both;
+        }
+
+        @keyframes fadeSlotIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+
+        .empty-slot .row-index { color: #ccc; }
+
+        .empty-box {
+            flex: 1;
+            border: 2px dashed #e0e0e0;
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 12px;
+            color: #ccc;
+            background: #fafafa;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .empty-label {
+            font-style: italic;
+            letter-spacing: 1px;
+        }
+
+        .mem-addr-empty {
+            font-size: 9px;
+            color: #e0e0e0;
+        }
+
+        .pointer-row {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            font-size: 11px;
+            color: #888;
+        }
+
+        .pointer-tag {
+            background: #f0f0f0;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 10px;
+        }
+
+        .pointer-tag.active {
+            background: linear-gradient(135deg,#6a11cb,#2575fc);
+            color: #fff;
+        }
+
+        .op-flash {
+            text-align: center;
+            font-size: 11px;
+            margin-top: 14px;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-weight: 600;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .op-flash.show   { opacity: 1; }
+        .op-flash.insert { background: #e8f5e9; color: #2e7d32; }
+        .op-flash.delete { background: #fce4ec; color: #c62828; }
+        .op-flash.sort   { background: #e3f2fd; color: #1565c0; }
+        .op-flash.update { background: #fff3e0; color: #e65100; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { text-align: center; margin-bottom: 10px; }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .input-card { display: flex; gap: 10px; margin-bottom: 25px; }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #6a11cb;
+            box-shadow: 0 0 8px rgba(106,17,203,0.3);
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.3s ease;
+        }
+
+        .primary {
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: #fff;
+        }
+
+        .primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(37,117,252,0.5);
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        th { background: #f5f5f5; }
+        tr:hover { background: #f9f9ff; }
+
+        .action-btn { margin: 0 3px; padding: 6px 10px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; }
+        .edit   { background: #fff3cd; }
+        .delete { background: #f8d7da; }
+
+        .chart-card { margin-top: 35px; }
+        canvas { max-height: 320px; }
+        .edit-mode { border: 2px dashed #ff9800; }
+
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: none; align-items: center; justify-content: center;
+            z-index: 9999;
+        }
+
+        .modal-box {
+            width: 700px; max-width: 95%;
+            background: #fff; border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s ease;
+            max-height: 90vh; overflow-y: auto;
+        }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .modal-close { cursor: pointer; font-size: 20px; font-weight: bold; }
+
+        .info-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            margin-left: 8px; cursor: pointer; font-size: 22px; color: #2575fc;
+            animation: infoPulse 1.6s infinite;
+        }
+
+        .info-icon:hover { animation: none; transform: scale(1.2) rotate(5deg); }
+
+        @keyframes infoPulse {
+            0%   { transform: scale(1);    box-shadow: 0 0 0 0   rgba(37,117,252,0.7); }
+            70%  { transform: scale(1.15); box-shadow: 0 0 0 12px rgba(37,117,252,0); }
+            100% { transform: scale(1);    box-shadow: 0 0 0 0   rgba(37,117,252,0); }
+        }
+
+        .thank-btn {
+            display: inline-block; padding: 12px 24px;
+            background: #22c55e; color: #fff;
+            text-decoration: none; border-radius: 8px;
+            font-weight: 600; transition: 0.2s ease;
+        }
+
+        .thank-btn:hover { background: #16a34a; transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+
+<div class="page-layout">
+
+    <!-- LEFT -->
+    <div class="container">
+        <h1>📦 Array Visualizer
+            <span class="info-icon" onclick="openInfoModal()">ℹ️ Learn and understand concept</span>
+        </h1>
+        <div class="badge">Time Complexity: Insert → O(1), Update → O(1), Delete → O(n)</div>
+
+        <div class="input-card" id="inputCard">
+            <div>
+                <input type="number" id="arraySizeInput" placeholder="Enter array size" min="1" oninput="onSizeInput()">
+                <input type="number" id="arrayCharInput" placeholder="Enter charcter limit" min="1">
+            </div>
+            <input type="hidden" id="editIndex">
+            <input type="text" id="valueInput" placeholder="Enter value">
+            <button class="primary" id="addUpdateBtn" onclick="addOrUpdate()">➕ Add</button>
+        </div>
+
+        <h3>Array Elements</h3>
+        <button class="primary btn-sort" onclick="sortArray()"> Sort </button>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Index</th>
+                    <th>Value</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="arrayTable"></tbody>
+        </table>
+
+        <div id="complexityBox" style="margin-top:15px;padding:10px;border:1px solid #ccc;width:60%;background:#f9f9f9">
+            <b>Last Operation</b><br>
+            <div style="display:none;">Time Complexity : <span id="timeComplexity">-</span><br></div>
+            Space Complexity : <span id="spaceComplexity">-</span><br>
+            Time Taken (ms) : <span id="timeTaken">-</span>
+        </div>
+
+        <div class="chart-card">
+            <h3>📈 Operation Time Taken (ms)</h3>
+            <canvas id="timeChart"></canvas>
+        </div>
+    </div>
+
+    <!-- RIGHT: animated array panel -->
+    <div class="array-anim-panel" id="animPanel">
+        <h3>🗃️ Physical Array Memory</h3>
+        <p class="anim-subtitle">Visual representation of array in memory</p>
+
+        <div class="capacity-info">
+            <span>Used: <b id="animUsed">0</b></span>
+            <span>Capacity: <b id="animCapacity">–</b></span>
+        </div>
+        <div class="capacity-bar-wrap">
+            <div class="capacity-bar-fill" id="capacityFill" style="width:0%"></div>
+        </div>
+
+        <div class="array-track" id="animTrack">
+            <div id="emptyMsg" style="text-align:center;color:#ccc;font-size:13px;padding:20px 0;">
+                Enter array size to<br>see memory slots appear!
+            </div>
+        </div>
+
+        <div class="pointer-row" id="pointerRow" style="display:none">
+            <span><span class="pointer-tag active">HEAD [0]</span></span>
+            <span><span class="pointer-tag" id="tailTag">TAIL [–]</span></span>
+        </div>
+
+        <div class="op-flash" id="opFlash"></div>
+    </div>
+
+</div>
+
+
+<!-- modal -->
+<div class="modal-overlay" id="infoModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>📘 Array (Linear Data Structure)</h3>
+            <span class="modal-close" onclick="closeInfoModal()">✖</span>
+        </div>
+        <p>An <b>Array</b> is a linear data structure that stores multiple values in <b>contiguous memory locations</b>.</p>
+        <p>Each element in an array is accessed using an <b>index</b> (starting from 0).</p>
+        <ul>
+            <li>🔹 Fixed number of elements (size is usually predefined)</li>
+            <li>🔹 All elements are stored next to each other in memory</li>
+            <li>🔹 Direct access using index</li>
+        </ul>
+        <p>Example:<br>arr = [10, 20, 30, 40]<br>10 → index 0, 20 → index 1</p>
+        <p><b>Common operations:</b></p>
+        <ul>
+            <li>Access by index – O(1)</li>
+            <li>Insertion – O(n)</li>
+            <li>Deletion – O(n)</li>
+            <li>Update – O(1)</li>
+            <li>Traversal – O(n)</li>
+        </ul>
+        <p><b>Important point:</b><br>In an array, accessing any element is very fast, but inserting or deleting elements in the middle requires shifting elements.</p>
+        <hr style="margin:12px 0">
+        <div style="position:relative;padding-bottom:56.25%;height:0;">
+            <iframe width="560" height="315"
+                src="https://www.youtube.com/embed/DToLGRpX2bo?si=dNX33sSj0RQhKxFJ"
+                title="YouTube video player" frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+
+<div style="text-align:center; margin:40px 0;">
+    <a href="/thank-you" class="thank-btn">Finish &amp; Go to Thank You Page</a>
+</div>
+
+
+<script>
+/* ─────────────────────────────────────────────
+   ANIMATED ARRAY PANEL
+───────────────────────────────────────────── */
+let animArray = [];
+let animCapacityVal = null;
+const BASE_ADDR = 0x2A00;
+
+function onSizeInput() {
+    const val = parseInt(document.getElementById('arraySizeInput').value);
+    if (!val || val <= 0) {
+        animCapacityVal = null;
+        animArray = [];
+        animRender([], null);
+        return;
+    }
+    animCapacityVal = val;
+    animRender(animArray, null);
+}
+
+function animRender(arr, operation) {
+    if (arr !== null) animArray = [...arr];
+
+    const track      = document.getElementById('animTrack');
+    const pointerRow = document.getElementById('pointerRow');
+
+    document.getElementById('animUsed').textContent     = animArray.length;
+    document.getElementById('animCapacity').textContent = animCapacityVal || '–';
+    const pct = animCapacityVal ? Math.min((animArray.length / animCapacityVal) * 100, 100) : 0;
+    document.getElementById('capacityFill').style.width = pct + '%';
+
+    track.innerHTML = '';
+
+    if (!animCapacityVal) {
+        track.innerHTML = `<div style="text-align:center;color:#ccc;font-size:13px;padding:20px 0;">
+            Enter array size to<br>see memory slots appear!</div>`;
+        pointerRow.style.display = 'none';
+        return;
+    }
+
+    pointerRow.style.display = animArray.length > 0 ? 'flex' : 'none';
+    if (animArray.length > 0) {
+        document.getElementById('tailTag').textContent = `TAIL [${animArray.length - 1}]`;
+        document.getElementById('tailTag').classList.toggle('active', animArray.length > 1);
+    }
+
+    for (let i = 0; i < animCapacityVal; i++) {
+        if (i < animArray.length) {
+            const row  = document.createElement('div');
+            row.className = 'array-row';
+            const addr = (BASE_ADDR + i * 4).toString(16).toUpperCase();
+            const isNew = (operation === 'insert' && i === animArray.length - 1);
+            row.innerHTML = `
+                <span class="row-index">${i}</span>
+                <div class="array-box ${isNew ? 'new-item' : ''}">
+                    ${animArray[i]}
+                    <span class="mem-addr">0x${addr}</span>
+                </div>`;
+            track.appendChild(row);
+        } else {
+            const addr  = (BASE_ADDR + i * 4).toString(16).toUpperCase();
+            const empty = document.createElement('div');
+            empty.className = 'empty-slot';
+            empty.innerHTML = `
+                <span class="row-index">${i}</span>
+                <div class="empty-box">
+                    <span class="empty-label">empty</span>
+                    <span class="mem-addr-empty">0x${addr}</span>
+                </div>`;
+            track.appendChild(empty);
+        }
+    }
+}
+
+function showOpFlash(type, msg) {
+    const el = document.getElementById('opFlash');
+    el.className = 'op-flash ' + type + ' show';
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+function animRemove(index, callback) {
+    const track  = document.getElementById('animTrack');
+    const rows   = track.querySelectorAll('.array-row');
+    const target = rows[index];
+    if (target) {
+        target.classList.add('removing');
+        setTimeout(callback, 360);
+    } else {
+        callback();
+    }
+}
+
+/* ── 3-PHASE SIDE-SLIDE SWAP ANIMATION ──
+   Phase 1 → Block A slides RIGHT out to a side lane
+             Block B starts sliding UP simultaneously
+   Phase 2 → Block A slides DOWN along the side lane to B's row level
+   Phase 3 → Block A slides LEFT back in, landing in B's old slot
+             Block B has already settled in A's old slot
+*/
+function animSort(finalArr, order) {
+    const arr   = [...animArray];
+    const steps = [];
+    const n     = arr.length;
+
+    for (let i = 0; i < n - 1; i++) {
+        for (let j = 0; j < n - i - 1; j++) {
+            const shouldSwap = order === 'desc'
+                ? arr[j] < arr[j + 1]
+                : arr[j] > arr[j + 1];
+            steps.push({ type: 'compare', a: j, b: j + 1 });
+            if (shouldSwap) {
+                [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+                steps.push({ type: 'swap', a: j, b: j + 1, state: [...arr] });
+            }
+        }
+    }
+
+    const btnSort = document.querySelector('.btn-sort');
+    btnSort.disabled      = true;
+    btnSort.style.opacity = '0.5';
+    btnSort.style.cursor  = 'not-allowed';
+
+    let step = 0;
+    const COMPARE_MS = 300;
+    const P1  = 220;   // A slides right  /  B starts moving up
+    const P2  = 280;   // A slides down in side lane
+    const P3  = 220;   // A slides left back into slot
+    const GAP = 60;    // tiny pause between phases
+
+    function ease(ms) { return `${ms}ms cubic-bezier(0.4,0,0.2,1)`; }
+
+    function runStep() {
+        if (step >= steps.length) {
+            setTimeout(() => {
+                animRender(finalArr, 'sort');
+                showOpFlash('sort', order === 'asc' ? '✅ Sorted Ascending ↑' : '✅ Sorted Descending ↓');
+                btnSort.disabled      = false;
+                btnSort.style.opacity = '1';
+                btnSort.style.cursor  = '';
+            }, 250);
+            return;
+        }
+
+        const s     = steps[step];
+        const track = document.getElementById('animTrack');
+        const rows  = track.querySelectorAll('.array-row');
+        const rowA  = rows[s.a];   // upper block — needs to go DOWN
+        const rowB  = rows[s.b];   // lower block — needs to go UP
+
+        if (s.type === 'compare') {
+            if (rowA) rowA.querySelector('.array-box').classList.add('comparing');
+            if (rowB) rowB.querySelector('.array-box').classList.add('comparing');
+            step++;
+            setTimeout(() => {
+                if (rowA) rowA.querySelector('.array-box').classList.remove('comparing');
+                if (rowB) rowB.querySelector('.array-box').classList.remove('comparing');
+                runStep();
+            }, COMPARE_MS);
+
+        } else if (s.type === 'swap') {
+            if (!rowA || !rowB) { step++; runStep(); return; }
+
+            const rectA  = rowA.getBoundingClientRect();
+            const rectB  = rowB.getBoundingClientRect();
+            const distY  = rectB.top - rectA.top;   // vertical gap between the two rows
+            const slideX = 90;                       // how far right A goes into the side lane
+
+            rowA.querySelector('.array-box').classList.add('swapping');
+            rowB.querySelector('.array-box').classList.add('swapping');
+            rowA.style.zIndex = '30';
+            rowB.style.zIndex = '20';
+
+            // ── PHASE 1: A → right,  B → up ──
+            rowA.style.transition = `transform ${ease(P1)}`;
+            rowB.style.transition = `transform ${ease(P1 + P2)}`;  // B glides the full vertical in P1+P2 ms
+            rowA.style.transform  = `translateX(${slideX}px)`;
+            rowB.style.transform  = `translateY(${-distY}px)`;
+
+            setTimeout(() => {
+                // ── PHASE 2: A slides DOWN in the side lane ──
+                rowA.style.transition = `transform ${ease(P2)}`;
+                rowA.style.transform  = `translate(${slideX}px, ${distY}px)`;
+
+                setTimeout(() => {
+                    // ── PHASE 3: A slides LEFT back into B's original slot ──
+                    rowA.style.transition = `transform ${ease(P3)}`;
+                    rowA.style.transform  = `translateY(${distY}px)`;  // X returns to 0, Y keeps offset
+
+                    setTimeout(() => {
+                        // cleanup transforms
+                        rowA.style.transition = 'none';
+                        rowB.style.transition = 'none';
+                        rowA.style.transform  = '';
+                        rowB.style.transform  = '';
+                        rowA.style.zIndex     = '';
+                        rowB.style.zIndex     = '';
+                        rowA.querySelector('.array-box').classList.remove('swapping');
+                        rowB.querySelector('.array-box').classList.remove('swapping');
+
+                        // write new values into the boxes
+                        const boxA  = rowA.querySelector('.array-box');
+                        const boxB  = rowB.querySelector('.array-box');
+                        const addrA = boxA.querySelector('.mem-addr').outerHTML;
+                        const addrB = boxB.querySelector('.mem-addr').outerHTML;
+                        boxA.innerHTML = s.state[s.a] + addrA;
+                        boxB.innerHTML = s.state[s.b] + addrB;
+
+                        // green confirmation flash
+                        boxA.classList.add('swap-done');
+                        boxB.classList.add('swap-done');
+                        setTimeout(() => {
+                            boxA.classList.remove('swap-done');
+                            boxB.classList.remove('swap-done');
+                            step++;
+                            runStep();
+                        }, 200);
+                    }, P3 + GAP);
+                }, P2 + GAP);
+            }, P1 + GAP);
+        }
+    }
+
+    runStep();
+}
+
+
+/* ─────────────────────────────────────────────
+   ORIGINAL JS
+───────────────────────────────────────────── */
+let isEdit = false;
+let chart  = null;
+let timeLabels = [];
+let timeData   = [];
+let maxArraySize = null;
+
+const charLimitInput = document.getElementById("arrayCharInput");
+const valueInputBox  = document.getElementById("valueInput");
+
+let lastAlertShown = false;
+["input", "change"].forEach(function(evt) {
+    valueInputBox.addEventListener(evt, function() {
+        const limit = parseInt(charLimitInput.value);
+        if (!limit || limit <= 0) return;
+        if (this.value.length > limit) {
+            if (!lastAlertShown) {
+                alert("You have reached the character limit (" + limit + ")");
+                lastAlertShown = true;
+            }
+            this.value = this.value.slice(0, limit);
+        } else {
+            lastAlertShown = false;
+        }
+    });
+});
+
+let sortOrder = "asc";
+
+function sortArray() {
+    fetch('/array/sort', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: sortOrder })
+    })
+    .then(res => res.json())
+    .then(data => {
+        const backendTimeMs = (data.time * 1000).toFixed(6);
+        document.getElementById("timeComplexity").innerText  = data.complexity;
+        document.getElementById("spaceComplexity").innerText = data.space_complexity;
+        document.getElementById("timeTaken").innerText       = backendTimeMs;
+        timeLabels.push("Sort " + sortOrder.toUpperCase());
+        timeData.push(backendTimeMs);
+        reset(data.array);
+
+        animSort(data.array, sortOrder);
+
+        sortOrder = (sortOrder === "asc") ? "desc" : "asc";
+        const btnSort = document.querySelector('.btn-sort');
+        btnSort.innerHTML = `Sort (${sortOrder === "asc" ? "Ascending" : "Descending"}) ${sortOrder === "asc" ? "↑" : "↓"}`;
+    });
+}
+
+function addOrUpdate() {
+    const sizeInput = document.getElementById("arraySizeInput");
+    const sizeVal   = parseInt(sizeInput.value);
+    if (!maxArraySize) {
+        if (!sizeVal || sizeVal <= 0) { alert("Please enter array size first"); return; }
+        maxArraySize    = sizeVal;
+        animCapacityVal = sizeVal;
+        sizeInput.disabled = true;
+    }
+
+    const value = valueInput.value.trim();
+    const index = editIndex.value;
+    if (!value) return alert("Enter a value");
+
+    const currentLength = document.querySelectorAll("#arrayTable tr").length;
+    if (!isEdit && currentLength >= maxArraySize) {
+        alert("You have exceeded your array size limit (" + maxArraySize + ")");
+        return;
+    }
+
+    const start   = performance.now();
+    const url     = isEdit ? '/array/update' : '/array/insert';
+    const payload = isEdit ? { index, value } : { value };
+
+    fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        recordTime(isEdit ? "Update" : "Insert", start, data, value);
+        animRender(data.array, isEdit ? 'update' : 'insert');
+        showOpFlash(
+            isEdit ? 'update' : 'insert',
+            isEdit
+                ? `✏️ Updated index ${index} → "${value}"`
+                : `➕ Inserted "${value}" at [${data.array.length - 1}]`
+        );
+    });
+}
+
+function deleteItem(index, value) {
+    const start = performance.now();
+    animRemove(index, () => {
+        fetch('/array/delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ index })
+        })
+        .then(res => res.json())
+        .then(data => {
+            recordTime("Delete", start, data, value);
+            animRender(data.array, 'delete');
+            showOpFlash('delete', `🗑️ Deleted "${value}" from [${index}]`);
+        });
+    });
+}
+
+function recordTime(operation, startTime, data, value) {
+    const backendTimeMs = (data.time * 1000).toFixed(6);
+    timeLabels.push(`${operation}: ${value}`);
+    timeData.push(backendTimeMs);
+    document.getElementById("timeComplexity").innerText  = data.complexity || "-";
+    document.getElementById("spaceComplexity").innerText = data.space_complexity || "-";
+    document.getElementById("timeTaken").innerText       = backendTimeMs;
+    reset(data.array);
+    renderChart();
+}
+
+function reset(arr) {
+    isEdit = false;
+    valueInput.value       = "";
+    editIndex.value        = "";
+    addUpdateBtn.innerText = "➕ Add";
+    inputCard.classList.remove("edit-mode");
+    renderTable(arr);
+}
+
+function editItem(index, value) {
+    valueInput.value       = value;
+    editIndex.value        = index;
+    addUpdateBtn.innerText = "✏️ Update";
+    inputCard.classList.add("edit-mode");
+    isEdit = true;
+}
+
+function renderTable(arr) {
+    arrayTable.innerHTML = "";
+    arr.forEach((v, i) => {
+        arrayTable.innerHTML += `
+        <tr>
+            <td>${i}</td>
+            <td>${v}</td>
+            <td>
+                <button class="action-btn edit"   onclick="editItem(${i}, '${v.replace(/'/g,"\\'")}')">Edit</button>
+                <button class="action-btn delete" onclick="deleteItem(${i}, '${v.replace(/'/g,"\\'")}')">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function renderChart() {
+    const ctx = timeChart.getContext("2d");
+    if (chart) chart.destroy();
+    const colors    = ["blue","red","yellow","purple","pink","green","brown"];
+    const barColors = timeData.map((_, i) => colors[i % colors.length]);
+    chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: timeLabels,
+            datasets: [{
+                label: 'Time (ms)',
+                data: timeData,
+                backgroundColor: barColors,
+                borderWidth: 2,
+                tension: 0.3
+            }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+}
+
+window.onload = () => {
+    fetch('/array')
+        .then(res => res.json())
+        .then(data => {
+            renderTable(data.array);
+            animRender(data.array, null);
+        });
+};
+
+function openInfoModal()  { document.getElementById("infoModal").style.display = "flex"; }
+function closeInfoModal() { document.getElementById("infoModal").style.display = "none"; }
+</script>
+
+</body>
+</html>
+```
+
+---
+
+**Steps:** Open `templates/array.html` in VS Code → `Ctrl+A` → paste → `Ctrl+S`
+
+**Exactly what the swap animation does now:**
+```
+Block [0] = "30"  needs to swap with  Block [1] = "10"
+
+Phase 1 (220ms): Block [0] slides → RIGHT into side lane
+                 Block [1] slides ↑ UP to where [0] was  (simultaneously)
+
+Phase 2 (280ms): Block [0] slides ↓ DOWN along side lane to [1]'s level
+
+Phase 3 (220ms): Block [0] slides ← LEFT back in, lands in [1]'s old slot
+
+Result: [0] = "10", [1] = "30"  ✅ green flash confirms

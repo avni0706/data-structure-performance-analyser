@@ -1,0 +1,76 @@
+from flask import Flask, request, jsonify, render_template
+from structures.array_ds import ArrayDS
+
+app = Flask(__name__)
+array_ds = ArrayDS()
+
+# Home page
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+# ---------------------------
+# ARRAY CRUD API
+# ---------------------------
+
+# INSERT (Add value to end)
+@app.route("/array/insert", methods=["POST"])
+def array_insert():
+    value = request.json["value"]
+    arr, time_taken = array_ds.insert(value)
+    return jsonify({
+        "array": arr,
+        "time": time_taken,
+        "complexity": "O(1)"
+    })
+
+# READ (Return value at index)
+@app.route("/array/read", methods=["POST"])
+def array_read():
+    index = int(request.json["index"])
+    try:
+        value, time_taken = array_ds.read(index)
+        return jsonify({
+            "value": value,
+            "time": time_taken,
+            "complexity": "O(1)"
+        })
+    except IndexError:
+        return jsonify({"error": "Invalid index"}), 400
+
+# UPDATE (Change value at index)
+@app.route("/array/update", methods=["POST"])
+def array_update():
+    index = int(request.json["index"])
+    value = request.json["value"]
+    try:
+        arr, time_taken = array_ds.update(index, value)
+        return jsonify({
+            "array": arr,
+            "time": time_taken,
+            "complexity": "O(1)"
+        })
+    except IndexError:
+        return jsonify({"error": "Invalid index"}), 400
+
+# DELETE (Remove value at index)
+@app.route("/array/delete", methods=["POST"])
+def array_delete():
+    index = int(request.json["index"])
+    try:
+        arr, time_taken = array_ds.delete(index)
+        return jsonify({
+            "array": arr,
+            "time": time_taken,
+            "complexity": "O(n)"
+        })
+    except IndexError:
+        return jsonify({"error": "Invalid index"}), 400
+
+@app.route("/array", methods=["GET"])
+def get_array():
+    return jsonify({"array": array_ds.arr})
+
+# Run Flask app
+if __name__ == "__main__":
+    app.run(debug=True)

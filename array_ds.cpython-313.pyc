@@ -1,0 +1,25 @@
+import time
+
+class StackDS:
+    def __init__(self):
+        self.stack = []
+
+    def push(self, value):
+        start = time.perf_counter()
+        self.stack.append(value)
+        end = time.perf_counter()
+        return self.stack, end - start
+
+    def pop(self):
+        start = time.perf_counter()
+
+        if not self.stack:
+            end = time.perf_counter()
+            return None, end - start, False   # empty stack
+
+        value = self.stack.pop()
+        end = time.perf_counter()
+        return value, end - start, True
+
+    def to_list(self):
+        return self.stack

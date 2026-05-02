@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Stack – Time Complexity Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: #333;
+        }
+
+        .page-layout {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            margin: auto;
+            align-items: flex-start;
+        }
+
+        .container {
+            flex: 1;
+            min-width: 0;
+            background: #fff;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { text-align: center; margin-bottom: 10px; }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .input-card { display: flex; gap: 10px; margin-bottom: 25px; }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #6a11cb;
+            box-shadow: 0 0 8px rgba(106,17,203,0.3);
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.3s ease;
+        }
+
+        .primary {
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: #fff;
+        }
+
+        .primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(37,117,252,0.5);
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        th { background: #f5f5f5; }
+        tr:hover { background: #f9f9ff; }
+
+        .chart-card { margin-top: 35px; }
+        canvas { max-height: 320px; }
+
+        .modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.5);
+            display: none; align-items: center; justify-content: center;
+            z-index: 9999;
+        }
+
+        .modal-box {
+            width: 700px; max-width: 95%;
+            background: #fff; border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            animation: fadeIn 0.3s ease;
+            max-height: 90vh; overflow-y: auto;
+        }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .modal-close  { cursor: pointer; font-size: 20px; font-weight: bold; }
+
+        .info-icon {
+            display: inline-flex; align-items: center; justify-content: center;
+            margin-left: 8px; cursor: pointer; font-size: 22px; color: #2575fc;
+            animation: infoPulse 1.6s infinite;
+        }
+
+        .info-icon:hover { animation: none; transform: scale(1.2) rotate(5deg); }
+
+        @keyframes infoPulse {
+            0%   { transform: scale(1);    box-shadow: 0 0 0 0   rgba(37,117,252,0.7); }
+            70%  { transform: scale(1.15); box-shadow: 0 0 0 12px rgba(37,117,252,0); }
+            100% { transform: scale(1);    box-shadow: 0 0 0 0   rgba(37,117,252,0); }
+        }
+
+        .thank-btn {
+            display: inline-block; padding: 12px 24px;
+            background: #22c55e; color: #fff;
+            text-decoration: none; border-radius: 8px;
+            font-weight: 600; transition: 0.2s ease;
+        }
+
+        .thank-btn:hover { background: #16a34a; transform: translateY(-2px); }
+
+
+        /* ══════════════════════════════════════
+           RIGHT PANEL — Physical Stack Container
+        ══════════════════════════════════════ */
+        .stack-anim-panel {
+            width: 220px;
+            flex-shrink: 0;
+            background: #fff;
+            border-radius: 14px;
+            padding: 20px 16px 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            animation: fadeIn 0.8s ease;
+            position: sticky;
+            top: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stack-anim-panel h3 {
+            margin: 0 0 4px;
+            font-size: 14px;
+            color: #6a11cb;
+            text-align: center;
+        }
+
+        .stack-anim-subtitle {
+            font-size: 10px;
+            color: #aaa;
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .stack-cap-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            font-size: 10px;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .stack-cap-bar-wrap {
+            width: 100%;
+            background: #eee;
+            border-radius: 4px;
+            height: 5px;
+            margin-bottom: 14px;
+            overflow: hidden;
+        }
+
+        .stack-cap-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6a11cb, #2575fc);
+            border-radius: 4px;
+            transition: width 0.4s ease;
+        }
+
+        .stack-container-wrap {
+            position: relative;
+            width: 140px;
+        }
+
+        .stack-opening-label {
+            text-align: center;
+            font-size: 10px;
+            color: #6a11cb;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+        }
+
+        .stack-opening-arrow {
+            font-size: 14px;
+            animation: arrowBounce 1.2s ease-in-out infinite;
+        }
+
+        @keyframes arrowBounce {
+            0%, 100% { transform: translateY(0); }
+            50%       { transform: translateY(-4px); }
+        }
+
+        /* The physical rectangle — open top, 3 walls */
+        .stack-box {
+            width: 140px;
+            min-height: 40px;           /* grows dynamically via JS */
+            border: 3px solid #7c3aed;
+            border-top: none;           /* ← OPEN TOP */
+            border-radius: 0 0 12px 12px;
+            background: linear-gradient(180deg, #faf5ff 0%, #f3f0ff 100%);
+            position: relative;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: stretch;
+            padding: 6px;
+            gap: 5px;
+            overflow: visible;
+            transition: min-height 0.35s ease;   /* smooth resize */
+        }
+
+        /* tick marks on left wall */
+        .stack-box::before {
+            content: '';
+            position: absolute;
+            left: -3px; top: 0; bottom: 0;
+            width: 3px;
+            background: repeating-linear-gradient(
+                to bottom,
+                #7c3aed 0px, #7c3aed 4px,
+                transparent 4px, transparent 12px
+            );
+            border-radius: 2px;
+        }
+
+        .stack-block {
+            width: 100%;
+            background: linear-gradient(135deg, #f3f0ff, #e8f0ff);
+            border: 2px solid #b39ddb;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4a148c;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stack-block.is-top {
+            background: linear-gradient(135deg, #ede7f6, #d1c4e9);
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 2px rgba(124,58,237,0.3);
+        }
+
+        .stack-block.is-top::after {
+            content: '⬆ TOP';
+            position: absolute;
+            right: 5px; top: 50%;
+            transform: translateY(-50%);
+            font-size: 8px;
+            color: #7c3aed;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .stack-block.pushing {
+            animation: stackPushIn 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+
+        @keyframes stackPushIn {
+            from {
+                opacity: 0;
+                transform: translateY(-40px) scale(0.8);
+                background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+                border-color: #10b981;
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .stack-block.popping {
+            animation: stackPopOut 0.4s ease-in forwards;
+        }
+
+        @keyframes stackPopOut {
+            0%   { opacity: 1; transform: translateY(0) scale(1); }
+            40%  { opacity: 1; transform: translateY(-18px) scale(1.08);
+                   border-color: #ef4444;
+                   background: linear-gradient(135deg,#fee2e2,#fecaca); }
+            100% { opacity: 0; transform: translateY(-60px) scale(0.7); }
+        }
+
+        .stack-empty-slot {
+            width: 100%;
+            border: 2px dashed #e0e0e0;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 10px;
+            color: #ccc;
+            text-align: center;
+            font-style: italic;
+            background: transparent;
+        }
+
+        .stack-empty-msg {
+            color: #ccc;
+            font-size: 11px;
+            text-align: center;
+            padding: 20px 0;
+            font-style: italic;
+        }
+
+        .stack-bottom-label {
+            text-align: center;
+            font-size: 10px;
+            color: #aaa;
+            margin-top: 6px;
+            letter-spacing: 1px;
+        }
+
+        .stack-op-flash {
+            margin-top: 12px;
+            width: 100%;
+            text-align: center;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 6px 8px;
+            border-radius: 8px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            min-height: 28px;
+        }
+
+        .stack-op-flash.show  { opacity: 1; }
+        .stack-op-flash.push  { background: #e8f5e9; color: #2e7d32; }
+        .stack-op-flash.pop   { background: #fce4ec; color: #c62828; }
+        .stack-op-flash.empty { background: #fff3e0; color: #e65100; }
+    </style>
+</head>
+<body>
+
+<div class="page-layout">
+
+    <!-- LEFT -->
+    <div class="container">
+        <h1>📚 Stack Visualizer
+            <span class="info-icon" onclick="openInfoModal()">ℹ️ Learn and understand concept</span>
+        </h1>
+
+        <div class="badge">Time Complexity: Push → O(1), Pop → O(1)</div>
+
+        <div class="input-card">
+            <div>
+                <input type="number" id="stackSizeInput" placeholder="Enter stack size" min="1" oninput="onStackSizeInput()">
+                <input type="number" id="stackCharInput" placeholder="Enter character limit" min="1">
+            </div>
+            <input type="text" id="valueInput" placeholder="Enter value">
+            <button class="primary" onclick="pushItem()">⬆ Push</button>
+            <button class="primary" onclick="popItem()">⬇ Pop</button>
+        </div>
+
+        <h3>Stack Elements (Top shown first)</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Position</th>
+                    <th>Value</th>
+                    <th>Top</th>
+                </tr>
+            </thead>
+            <tbody id="stackTable"></tbody>
+        </table>
+
+        <div id="complexityBox" style="margin-top:15px;padding:10px;border:1px solid #ccc;width:60%;background:#f9f9f9">
+            <b>Last Operation</b><br>
+            Time Complexity : <span id="timeComplexity">-</span><br>
+            Space Complexity : <span id="spaceComplexity">-</span><br>
+            Time Taken (ms) : <span id="timeTaken">-</span><br>
+            Popped Value : <span id="poppedValue">-</span>
+        </div>
+
+        <div class="chart-card">
+            <h3>📈 Operation Time Taken (ms)</h3>
+            <canvas id="timeChart"></canvas>
+        </div>
+    </div>
+
+    <!-- RIGHT: Physical Stack Container -->
+    <div class="stack-anim-panel" id="stackAnimPanel">
+        <h3>🏗️ Physical Stack</h3>
+        <p class="stack-anim-subtitle">Memory representation</p>
+
+        <div class="stack-cap-info">
+            <span>Size: <b id="sAnimUsed">0</b></span>
+            <span>Capacity: <b id="sAnimCap">–</b></span>
+        </div>
+        <div class="stack-cap-bar-wrap">
+            <div class="stack-cap-bar-fill" id="sCapFill" style="width:0%"></div>
+        </div>
+
+        <div class="stack-opening-label">
+            <span class="stack-opening-arrow">↕</span>
+            OPEN (PUSH / POP)
+        </div>
+
+        <div class="stack-container-wrap">
+            <div class="stack-box" id="stackBox">
+                <div class="stack-empty-msg">Enter stack size<br>to begin</div>
+            </div>
+        </div>
+
+        <div class="stack-bottom-label">▓ BOTTOM (closed)</div>
+
+        <div class="stack-op-flash" id="stackOpFlash"></div>
+    </div>
+
+</div>
+
+
+<!-- modal -->
+<div class="modal-overlay" id="infoModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>📘 Stack (Linear Data Structure)</h3>
+            <span class="modal-close" onclick="closeInfoModal()">✖</span>
+        </div>
+        <p>A <b>Stack</b> is a linear data structure that follows the <b>LIFO principle (Last In First Out)</b>.</p>
+        <p>In a stack, elements are added and removed only from one end, called the <b>top</b>.</p>
+        <ul>
+            <li>🔹 Insertion happens only at the top</li>
+            <li>🔹 Deletion happens only at the top</li>
+            <li>🔹 Direct access to middle elements is not allowed</li>
+        </ul>
+        <p>Example:<br>stack = [10, 20, 30]<br>30 → top element</p>
+        <p><b>Common operations:</b></p>
+        <ul>
+            <li>Push – O(1)</li>
+            <li>Pop – O(1)</li>
+            <li>Peek / Top – O(1)</li>
+            <li>Traversal – O(n)</li>
+        </ul>
+        <p><b>Important point:</b><br>A stack allows access only to the top element. You must remove elements in reverse order of insertion.</p>
+        <hr style="margin:12px 0">
+        <div style="position:relative;padding-bottom:56.25%;height:0;">
+            <iframe width="560" height="315"
+                src="https://www.youtube.com/embed/KInG04mAjO0"
+                title="Stack Data Structure" frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+
+<div style="text-align:center; margin:40px 0;">
+    <a href="/thank-you" class="thank-btn">Finish &amp; Go to Thank You Page</a>
+</div>
+
+
+<script>
+/* ═══════════════════════════════════════════
+   PHYSICAL STACK ANIMATION
+═══════════════════════════════════════════ */
+let sAnimArray = [];
+let sAnimCap   = null;
+
+function onStackSizeInput() {
+    const val = parseInt(document.getElementById('stackSizeInput').value);
+    if (!val || val <= 0) {
+        sAnimCap   = null;
+        sAnimArray = [];
+        sRender([], null);
+        return;
+    }
+    sAnimCap = val;
+    sRender(sAnimArray, null);
+}
+
+function sRender(arr, op) {
+    if (arr !== null) sAnimArray = [...arr];
+
+    const box = document.getElementById('stackBox');
+
+    document.getElementById('sAnimUsed').textContent = sAnimArray.length;
+    document.getElementById('sAnimCap').textContent  = sAnimCap || '–';
+    const pct = sAnimCap ? Math.min((sAnimArray.length / sAnimCap) * 100, 100) : 0;
+    document.getElementById('sCapFill').style.width  = pct + '%';
+
+    box.innerHTML = '';
+
+    if (!sAnimCap) {
+        box.innerHTML = `<div class="stack-empty-msg">Enter stack size<br>to begin</div>`;
+        box.style.minHeight = '60px';
+        return;
+    }
+
+    // ── Dynamic height: each slot = 42px + 5px gap, plus 12px padding ──
+    const slotH  = 42;
+    const gapH   = 5;
+    const totalH = sAnimCap * slotH + Math.max(0, sAnimCap - 1) * gapH + 12;
+    box.style.minHeight = totalH + 'px';
+
+    // Render slots bottom → top (flex-direction:column-reverse handles visual flip)
+    for (let i = 0; i < sAnimCap; i++) {
+        if (i < sAnimArray.length) {
+            const isTop = (i === sAnimArray.length - 1);
+            const block = document.createElement('div');
+            block.className = 'stack-block' +
+                (isTop ? ' is-top' : '') +
+                (op === 'push' && isTop ? ' pushing' : '');
+            block.textContent = sAnimArray[i];
+            box.appendChild(block);
+        } else {
+            const slot = document.createElement('div');
+            slot.className = 'stack-empty-slot';
+            slot.textContent = 'empty';
+            box.appendChild(slot);
+        }
+    }
+}
+
+function sFlash(type, msg) {
+    const el = document.getElementById('stackOpFlash');
+    el.className = 'stack-op-flash ' + type + ' show';
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function sAnimPop(callback) {
+    const box      = document.getElementById('stackBox');
+    const blocks   = box.querySelectorAll('.stack-block');
+    const topBlock = blocks[blocks.length - 1];
+    if (topBlock) {
+        topBlock.classList.add('popping');
+        setTimeout(callback, 420);
+    } else {
+        callback();
+    }
+}
+
+
+/* ═══════════════════════════════════════════
+   ORIGINAL JS
+═══════════════════════════════════════════ */
+let chart      = null;
+let timeLabels = [];
+let timeData   = [];
+let maxStackSize = null;
+
+const charLimitInput = document.getElementById("stackCharInput");
+const valueInputBox  = document.getElementById("valueInput");
+
+let lastAlertShown = false;
+["input", "change"].forEach(function(evt) {
+    valueInputBox.addEventListener(evt, function() {
+        const limit = parseInt(charLimitInput.value);
+        if (!limit || limit <= 0) return;
+        if (this.value.length > limit) {
+            if (!lastAlertShown) {
+                alert("You have reached the character limit (" + limit + ")");
+                lastAlertShown = true;
+            }
+            this.value = this.value.slice(0, limit);
+        } else {
+            lastAlertShown = false;
+        }
+    });
+});
+
+function renderTable(arr) {
+    const tbody    = document.getElementById("stackTable");
+    tbody.innerHTML = "";
+    const reversed = [...arr].reverse();
+    reversed.forEach((v, i) => {
+        tbody.innerHTML += `
+            <tr>
+                <td>${i}</td>
+                <td>${v}</td>
+                <td>${i === 0 ? "⬆ TOP" : ""}</td>
+            </tr>`;
+    });
+}
+
+function pushItem() {
+    const sizeInput = document.getElementById("stackSizeInput");
+    const sizeVal   = parseInt(sizeInput.value);
+
+    if (!maxStackSize) {
+        if (!sizeVal || sizeVal <= 0) { alert("Please enter stack size first"); return; }
+        maxStackSize       = sizeVal;
+        sAnimCap           = sizeVal;
+        sizeInput.disabled = true;
+        sRender(sAnimArray, null);
+    }
+
+    const value = document.getElementById("valueInput").value.trim();
+    if (!value) { alert("Enter a value"); return; }
+
+    const currentLength = document.querySelectorAll("#stackTable tr").length;
+    if (currentLength >= maxStackSize) {
+        alert("Stack is full! (limit: " + maxStackSize + ")");
+        return;
+    }
+
+    fetch("/stack/push", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ value })
+    })
+    .then(r => r.json())
+    .then(data => {
+        showStats(data);
+        renderTable(data.array);
+        timeLabels.push(value + " : Push");
+        timeData.push((data.time * 1000).toFixed(6));
+        renderChart();
+        document.getElementById("valueInput").value = "";
+        document.getElementById("poppedValue").innerText = "-";
+        sRender(data.array, 'push');
+        sFlash('push', `⬆ Pushed "${value}" → TOP`);
+    });
+}
+
+function popItem() {
+    fetch("/stack/pop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) {
+            alert("Stack is empty");
+            sFlash('empty', '⚠️ Stack is empty!');
+            return;
+        }
+        sAnimPop(() => {
+            showStats(data);
+            renderTable(data.array);
+            document.getElementById("poppedValue").innerText = data.popped;
+            timeLabels.push(data.popped + " : Pop");
+            timeData.push((data.time * 1000).toFixed(6));
+            renderChart();
+            sRender(data.array, 'pop');
+            sFlash('pop', `⬇ Popped "${data.popped}" from TOP`);
+        });
+    });
+}
+
+function showStats(data) {
+    document.getElementById("timeComplexity").innerText  = data.complexity || "-";
+    document.getElementById("spaceComplexity").innerText = data.space_complexity || "-";
+    document.getElementById("timeTaken").innerText       = (data.time * 1000).toFixed(6);
+}
+
+function renderChart() {
+    const ctx = timeChart.getContext("2d");
+    if (chart) chart.destroy();
+    const colors    = ["blue","red","yellow","purple","pink","green","brown"];
+    const barColors = timeData.map((_, i) => colors[i % colors.length]);
+    chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: timeLabels,
+            datasets: [{ label: "Time (ms)", data: timeData, backgroundColor: barColors }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+}
+
+window.onload = function() {
+    fetch("/stack")
+        .then(r => r.json())
+        .then(data => {
+            renderTable(data.array);
+            sRender(data.array, null);
+        });
+};
+
+function openInfoModal()  { document.getElementById("infoModal").style.display = "flex"; }
+function closeInfoModal() { document.getElementById("infoModal").style.display = "none"; }
+</script>
+
+</body>
+</html>

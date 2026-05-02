@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Select Linked List Type</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            padding: 50px;
+        }
+
+        .box {
+            background: white;
+            padding: 30px;
+            max-width: 400px;
+            margin: auto;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+             margin-top: 15px;
+            border: none;
+            background: #ccc;
+            color: #fff;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: not-allowed;
+            transition: 0.3s ease;
+        }
+
+
+        button.active {
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            cursor: pointer;
+        }
+
+        button.active:hover {
+            box-shadow: 0 10px 22px rgba(37,117,252,0.5);
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="box">
+        <h2>Choose Linked List Type</h2>
+
+        <button onclick="location.href='/linkedlist'" class="active">
+            Singly Linked List
+        </button>
+
+        <button onclick="location.href='/doublylinkedlist'" class="active">
+            Doubly Linked List
+        </button>
+    </div>
+
+</body>
+
+</html>

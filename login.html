@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Linked List – Time Complexity Visualizer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            color: #333;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            animation: fadeIn 0.6s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .back-link a { color: #6a11cb; text-decoration: none; font-size: 14px; font-weight: 500; }
+        h1 { text-align: center; margin-bottom: 10px; }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #e3f2fd;
+            color: #1565c0;
+            border-radius: 20px;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+
+        .input-card { display: flex; gap: 10px; margin-bottom: 25px; }
+
+        input {
+            flex: 1; padding: 12px;
+            border-radius: 8px; border: 1px solid #ccc; font-size: 15px;
+        }
+        input:focus { outline: none; border-color: #6a11cb; box-shadow: 0 0 8px rgba(106,17,203,0.3); }
+
+        button { padding: 12px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; transition: 0.3s ease; }
+        .primary { background: linear-gradient(135deg, #6a11cb, #2575fc); color: #fff; }
+        .primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(37,117,252,0.5); }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; text-align: center; }
+        th { background: #f5f5f5; }
+        tr:hover { background: #f9f9ff; }
+
+        .action-btn { margin: 0 3px; padding: 6px 10px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; }
+        .edit   { background: #ffecb3; }
+        .delete { background: #ffcdd2; }
+
+        .chart-card { margin-top: 35px; }
+        canvas { max-height: 320px; }
+        .edit-mode { border: 2px dashed #ff9800; }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 9999; }
+        .modal-box { width: 700px; max-width: 95%; background: #fff; border-radius: 12px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); animation: fadeIn 0.3s ease; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .modal-close { cursor: pointer; font-size: 20px; font-weight: bold; }
+
+        .info-icon { display: inline-flex; align-items: center; justify-content: center; margin-left: 8px; cursor: pointer; font-size: 22px; color: #2575fc; animation: infoPulse 1.6s infinite; }
+        .info-icon:hover { animation: none; transform: scale(1.2) rotate(5deg); }
+        @keyframes infoPulse {
+            0%   { transform: scale(1);    box-shadow: 0 0 0 0   rgba(37,117,252,0.7); }
+            70%  { transform: scale(1.15); box-shadow: 0 0 0 12px rgba(37,117,252,0); }
+            100% { transform: scale(1);    box-shadow: 0 0 0 0   rgba(37,117,252,0); }
+        }
+
+        .thank-btn { display: inline-block; padding: 12px 24px; background: #22c55e; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; transition: 0.2s ease; }
+        .thank-btn:hover { background: #16a34a; transform: translateY(-2px); }
+
+
+        /* ══════════════════════════════════════════════════════
+           PHYSICAL LINKED LIST ANIMATION CARD
+        ══════════════════════════════════════════════════════ */
+        .ll-anim-card {
+            max-width: 1100px;
+            margin: 24px auto;
+            background: #fff;
+            border-radius: 14px;
+            padding: 24px 28px 22px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            animation: fadeIn 0.9s ease;
+        }
+
+        .ll-anim-card h3 { text-align: center; font-size: 15px; color: #6a11cb; margin: 0 0 4px; }
+        .ll-subtitle { text-align: center; font-size: 11px; color: #aaa; margin-bottom: 18px; }
+
+        .ll-cap-row { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; justify-content: center; font-size: 11px; color: #555; }
+        .ll-cap-bar-wrap { flex: 1; max-width: 320px; background: #eee; border-radius: 4px; height: 6px; overflow: hidden; }
+        .ll-cap-bar-fill { height: 100%; background: linear-gradient(90deg, #6a11cb, #2575fc); border-radius: 4px; transition: width 0.4s ease; }
+
+        /* scrollable horizontal chain */
+        .ll-scene {
+            display: flex;
+            align-items: center;
+            overflow-x: auto;
+            padding: 14px 4px 18px;
+            gap: 0;
+            min-height: 95px;
+        }
+
+        /* HEAD label */
+        .ll-head-tag {
+            font-size: 10px; font-weight: 700; color: #fff;
+            background: linear-gradient(135deg, #6a11cb, #2575fc);
+            padding: 3px 9px; border-radius: 10px;
+            margin-right: 6px; white-space: nowrap; flex-shrink: 0;
+        }
+
+        /* node wrapper (holds the node + its connecting arrow) */
+        .ll-node-wrap { display: flex; align-items: center; flex-shrink: 0; }
+
+        /* the split node — DATA | NEXT */
+        .ll-node {
+            display: flex;
+            border: 2px solid #7c3aed;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 3px 10px rgba(124,58,237,0.18);
+        }
+
+        /* DATA half (left) */
+        .ll-node-data {
+            padding: 10px 14px;
+            min-width: 58px;
+            background: linear-gradient(135deg, #f3f0ff, #ede7f6);
+            border-right: 2px solid #7c3aed;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .ll-data-label {
+            font-size: 7px; font-weight: 700;
+            color: #9c27b0; letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+
+        .ll-data-val {
+            font-size: 14px; font-weight: 700; color: #4a148c;
+        }
+
+        /* HEAD node gets a slightly different data bg */
+        .ll-node.is-head .ll-node-data {
+            background: linear-gradient(135deg, #ede7f6, #d1c4e9);
+        }
+
+        /* NEXT half (right) */
+        .ll-node-next {
+            padding: 8px 10px;
+            min-width: 76px;
+            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .ll-next-label {
+            font-size: 7px; font-weight: 700;
+            color: #1565c0; letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+
+        .ll-next-addr {
+            font-size: 9px; font-weight: 600;
+            color: #0d47a1; font-family: 'Courier New', monospace;
+        }
+
+        /* ── connecting arrow between nodes ── */
+        .ll-connector {
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            padding: 0 2px;
+        }
+
+        .ll-connector-line {
+            width: 30px;
+            height: 2px;
+            background: linear-gradient(90deg, #7c3aed, #2575fc);
+            position: relative;
+        }
+
+        .ll-connector-line::after {
+            content: '';
+            position: absolute;
+            right: -1px; top: -4px;
+            border-left: 8px solid #2575fc;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+        }
+
+        /* NULL terminal */
+        .ll-null {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 14px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            font-size: 12px; font-weight: 700;
+            color: #aaa; background: #fafafa;
+            flex-shrink: 0;
+            margin-left: 2px;
+        }
+
+        /* empty state */
+        .ll-empty-msg {
+            color: #ccc; font-size: 12px; font-style: italic;
+            padding: 20px; text-align: center; width: 100%;
+        }
+
+        /* ── insert animation: drops in from above with green glow ── */
+        .ll-node-wrap.inserting .ll-node {
+            animation: llInsertIn 0.48s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+
+        @keyframes llInsertIn {
+            from {
+                opacity: 0;
+                transform: translateY(-35px) scale(0.7);
+                box-shadow: 0 0 0 5px rgba(16,185,129,0.55);
+            }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* ── delete animation: shrinks with red glow ── */
+        .ll-node-wrap.deleting .ll-node {
+            animation: llDeleteOut 0.40s ease-in forwards;
+        }
+
+        @keyframes llDeleteOut {
+            0%   { opacity: 1; transform: scale(1); box-shadow: none; }
+            40%  { transform: scale(1.1); box-shadow: 0 0 0 5px rgba(239,68,68,0.5); }
+            100% { opacity: 0; transform: scale(0.45) translateY(-18px); }
+        }
+
+        /* ── update: brief yellow pulse ── */
+        .ll-node.updating {
+            animation: llUpdatePulse 0.5s ease both;
+        }
+
+        @keyframes llUpdatePulse {
+            0%   { box-shadow: 0 0 0 0   rgba(255,152,0,0); }
+            40%  { box-shadow: 0 0 0 6px rgba(255,152,0,0.55); border-color: #ff9800; }
+            100% { box-shadow: 0 0 0 0   rgba(255,152,0,0); }
+        }
+
+        /* op flash */
+        .ll-op-flash { text-align: center; font-size: 11px; font-weight: 600; padding: 6px 10px; border-radius: 8px; opacity: 0; transition: opacity 0.3s; margin-top: 12px; min-height: 28px; }
+        .ll-op-flash.show   { opacity: 1; }
+        .ll-op-flash.insert { background: #e8f5e9; color: #2e7d32; }
+        .ll-op-flash.delete { background: #fce4ec; color: #c62828; }
+        .ll-op-flash.update { background: #fff3e0; color: #e65100; }
+    </style>
+</head>
+<body>
+
+<!-- ══ MAIN CONTAINER ══ -->
+<div class="container">
+    <div class="back-link"><a href="/select_linkedlist">⬅ Back</a></div>
+
+    <h1>🔗 Single Linked List Visualizer
+        <span class="info-icon" onclick="openInfoModal()">ℹ️ Learn and understand concept</span>
+    </h1>
+
+    <div class="badge">Time Complexity: Insert / Delete / Update → O(n)</div>
+
+    <div class="input-card" id="inputCard">
+        <div>
+            <input type="number" id="arraySizeInput" placeholder="Enter nodes size" min="1">
+            <input type="number" id="arrayCharInput" placeholder="Enter character limit" min="1">
+        </div>
+        <input type="hidden" id="editIndex">
+        <input type="text" id="valueInput" placeholder="Enter value">
+        <button class="primary" id="addUpdateBtn" onclick="addOrUpdate()">➕ Add</button>
+    </div>
+
+    <h3>Single Linked List Elements</h3>
+    <table>
+        <thead>
+            <tr><th>Index</th><th>Value</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="listTable"></tbody>
+    </table>
+
+    <div id="complexityBox" style="margin-top:15px;padding:10px;border:1px solid #ccc;width:60%;background:#f9f9f9">
+        <b>Last Operation</b><br>
+        <div style="display:none;">Time Complexity : <span id="timeComplexity">-</span><br></div>
+        Space Complexity : <span id="spaceComplexity">-</span><br>
+        Time Taken (ms) : <span id="timeTaken">-</span>
+    </div>
+
+    <div class="chart-card">
+        <h3>📈 Operation Time Taken (ms)</h3>
+        <canvas id="timeChart"></canvas>
+    </div>
+
+    <!-- info modal -->
+    <div class="modal-overlay" id="infoModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>📘 Single Linked List</h3>
+                <span class="modal-close" onclick="closeInfoModal()">✖</span>
+            </div>
+            <p>A <b>Single Linked List</b> is a linear data structure where each node contains two parts:</p>
+            <ul>
+                <li>🔹 <b>DATA</b> — the value stored in the node (left box)</li>
+                <li>🔹 <b>NEXT</b> — memory address pointing to the next node (right box)</li>
+            </ul>
+            <p>Each node points only to the <b>next</b> node. The last node's NEXT is <b>NULL</b>. Traversal is <b>one-way only ➡</b> — you cannot go backward.</p>
+            <p><b>Common operations:</b></p>
+            <ul>
+                <li>Insertion – O(n)</li>
+                <li>Deletion – O(n)</li>
+                <li>Update – O(n)</li>
+                <li>Traversal – O(n)</li>
+            </ul>
+            <p><b>Important:</b> A singly linked list stores <b>no</b> reference to the previous node.</p>
+            <hr style="margin:12px 0">
+            <div style="position:relative;padding-bottom:56.25%;height:0;">
+                <iframe src="https://www.youtube.com/embed/R9PTBwOzceo" title="Single Linked List"
+                    style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;"
+                    allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+</div>
+<!-- ══ END MAIN CONTAINER ══ -->
+
+
+<!-- ══════════════════════════════════════════════════════
+     PHYSICAL LINKED LIST ANIMATION
+     (between main content and finish button)
+══════════════════════════════════════════════════════ -->
+<div class="ll-anim-card">
+    <h3>🔗 Physical Linked List Memory</h3>
+    <p class="ll-subtitle">
+        Each node splits into <b style="color:#9c27b0">DATA</b> (left) and
+        <b style="color:#1565c0">NEXT →</b> (right, shows next node's address) ·
+        arrows are <b>one-way only ➡</b> · last node points to <b>NULL</b>
+    </p>
+
+    <div class="ll-cap-row">
+        <span>Nodes: <b id="llAnimUsed">0</b></span>
+        <div class="ll-cap-bar-wrap">
+            <div class="ll-cap-bar-fill" id="llCapFill" style="width:0%"></div>
+        </div>
+        <span>Max: <b id="llAnimCap">–</b></span>
+    </div>
+
+    <!-- horizontal scrollable node chain -->
+    <div class="ll-scene" id="llScene">
+        <div class="ll-empty-msg">
+            Enter node size above, then add values to see the linked list appear here
+        </div>
+    </div>
+
+    <div class="ll-op-flash" id="llOpFlash"></div>
+</div>
+<!-- ══ END ANIMATION CARD ══ -->
+
+
+<!-- finish button -->
+<div style="text-align:center; margin:0 0 40px;">
+    <a href="/thank-you" class="thank-btn">Finish &amp; Go to Thank You Page</a>
+</div>
+
+
+<script>
+/* ════════════════════════════════════════════
+   PHYSICAL LINKED LIST ANIMATION
+════════════════════════════════════════════ */
+const BASE_ADDR = 0x3C00;
+let llAnimArray = [];
+let llAnimCap   = null;
+
+function nodeAddr(i) {
+    return '0x' + (BASE_ADDR + i * 8).toString(16).toUpperCase();
+}
+
+function llRender(arr, op, changedIndex) {
+    if (arr !== null) llAnimArray = [...arr];
+
+    const scene = document.getElementById('llScene');
+
+    document.getElementById('llAnimUsed').textContent = llAnimArray.length;
+    document.getElementById('llAnimCap').textContent  = llAnimCap || '–';
+    const pct = llAnimCap
+        ? Math.min((llAnimArray.length / llAnimCap) * 100, 100) : 0;
+    document.getElementById('llCapFill').style.width  = pct + '%';
+
+    scene.innerHTML = '';
+
+    if (llAnimArray.length === 0) {
+        scene.innerHTML = `<div class="ll-empty-msg">
+            Enter node size above, then add values to see the linked list appear here
+        </div>`;
+        return;
+    }
+
+    // HEAD label
+    const headTag = document.createElement('div');
+    headTag.className = 'll-head-tag';
+    headTag.textContent = 'HEAD';
+    scene.appendChild(headTag);
+
+    llAnimArray.forEach((val, i) => {
+        const isLast   = (i === llAnimArray.length - 1);
+        const isNew    = (op === 'insert' && i === changedIndex);
+        const isUpdate = (op === 'update' && i === changedIndex);
+
+        // wrapper
+        const wrap = document.createElement('div');
+        wrap.className = 'll-node-wrap' + (isNew ? ' inserting' : '');
+
+        // node box
+        const node = document.createElement('div');
+        node.className = 'll-node' +
+            (i === 0 ? ' is-head' : '') +
+            (isUpdate ? ' updating' : '');
+
+        // DATA half
+        const dataDiv = document.createElement('div');
+        dataDiv.className = 'll-node-data';
+        dataDiv.innerHTML = `
+            <span class="ll-data-label">DATA</span>
+            <span class="ll-data-val">${val}</span>`;
+
+        // NEXT half — shows address of NEXT node (or NULL)
+        const nextVal  = isLast ? 'NULL' : nodeAddr(i + 1);
+        const nextDiv  = document.createElement('div');
+        nextDiv.className = 'll-node-next';
+        nextDiv.innerHTML = `
+            <span class="ll-next-label">NEXT →</span>
+            <span class="ll-next-addr">${nextVal}</span>`;
+
+        node.appendChild(dataDiv);
+        node.appendChild(nextDiv);
+        wrap.appendChild(node);
+        scene.appendChild(wrap);
+
+        // arrow connector to next node (not after last)
+        if (!isLast) {
+            const conn = document.createElement('div');
+            conn.className = 'll-connector';
+            const line = document.createElement('div');
+            line.className = 'll-connector-line';
+            conn.appendChild(line);
+            scene.appendChild(conn);
+        }
+    });
+
+    // arrow to NULL
+    const connNull = document.createElement('div');
+    connNull.className = 'll-connector';
+    const lineNull = document.createElement('div');
+    lineNull.className = 'll-connector-line';
+    connNull.appendChild(lineNull);
+    scene.appendChild(connNull);
+
+    // NULL terminal
+    const nullBox = document.createElement('div');
+    nullBox.className = 'll-null';
+    nullBox.textContent = 'NULL';
+    scene.appendChild(nullBox);
+}
+
+function llFlash(type, msg) {
+    const el = document.getElementById('llOpFlash');
+    el.className = 'll-op-flash ' + type + ' show';
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function llAnimDelete(index, callback) {
+    const scene = document.getElementById('llScene');
+    const wraps = scene.querySelectorAll('.ll-node-wrap');
+    const target = wraps[index];
+    if (target) {
+        target.classList.add('deleting');
+        setTimeout(callback, 420);
+    } else {
+        callback();
+    }
+}
+
+
+/* ════════════════════════════════════════════
+   ORIGINAL JS
+════════════════════════════════════════════ */
+let isEdit = false;
+let chart  = null;
+let timeLabels = [], timeData = [];
+let maxArraySize = null;
+let MAX_NODES;
+
+const charLimitInput = document.getElementById("arrayCharInput");
+const valueInputBox  = document.getElementById("valueInput");
+let lastAlertShown = false;
+
+valueInputBox.addEventListener("input", function() {
+    const limit = parseInt(charLimitInput.value);
+    if (!limit || limit <= 0) return;
+    if (this.value.length > limit) {
+        if (!lastAlertShown) { alert("You have exceeded the character limit (" + limit + ")"); lastAlertShown = true; }
+        this.value = this.value.slice(0, limit);
+    } else { lastAlertShown = false; }
+});
+
+function addOrUpdate() {
+    const sizeInput = document.getElementById("arraySizeInput");
+    const sizeVal   = parseInt(sizeInput.value);
+
+    if (!maxArraySize) {
+        if (!sizeVal || sizeVal <= 0) { alert("Please enter max nodes first"); return; }
+        maxArraySize       = sizeVal;
+        llAnimCap          = sizeVal;
+        sizeInput.disabled = true;
+    }
+    MAX_NODES = maxArraySize;
+
+    const value = valueInput.value.trim();
+    const index = editIndex.value;
+
+    if (!isEdit && listTable.rows.length >= MAX_NODES) {
+        alert(`Maximum ${MAX_NODES} nodes allowed in this linked list`);
+        return;
+    }
+
+    if (!value) return alert("Enter a value");
+
+    const start   = performance.now();
+    const url     = isEdit ? '/linkedlist/update' : '/linkedlist/insert';
+    const payload = isEdit ? { index, value } : { value };
+
+    fetch(url, {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+        const label = isEdit ? `Update: ${value}` : `Insert: ${value}`;
+        recordTime(label, performance.now() - start, data);
+
+        if (isEdit) {
+            llRender(data.array, 'update', parseInt(index));
+            llFlash('update', `✏️ Updated node [${index}] → "${value}"`);
+        } else {
+            const newIdx = data.array.length - 1;
+            llRender(data.array, 'insert', newIdx);
+            llFlash('insert', `➕ Inserted "${value}" → node [${newIdx}]  (addr: ${nodeAddr(newIdx)})`);
+        }
+    });
+}
+
+function deleteItem(index) {
+    const rowValue = document.querySelector(
+        `#listTable tr:nth-child(${index + 1}) td:nth-child(2)`
+    ).innerText;
+
+    llAnimDelete(index, () => {
+        fetch('/linkedlist/delete', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify({ index })
+        })
+        .then(res => res.json())
+        .then(data => {
+            recordTime(`Delete: ${rowValue}`, 0, data);
+            llRender(data.array, 'delete', index);
+            llFlash('delete', `🗑️ Deleted "${rowValue}" — previous node's NEXT updated`);
+        });
+    });
+}
+
+function recordTime(label, ms, data) {
+    const time = typeof ms === 'number' ? ms.toFixed(3) : ms;
+    timeLabels.push(label);
+    timeData.push(time);
+    renderChart();
+    reset(data.array);
+    document.getElementById("spaceComplexity").innerText = "O(n)";
+    document.getElementById("timeTaken").innerText       = time;
+}
+
+function reset(arr) {
+    isEdit = false;
+    valueInput.value       = "";
+    editIndex.value        = "";
+    addUpdateBtn.innerText = "➕ Add";
+    inputCard.classList.remove("edit-mode");
+    renderTable(arr);
+}
+
+function editItem(index, value) {
+    valueInput.value       = value;
+    editIndex.value        = index;
+    addUpdateBtn.innerText = "✏️ Update";
+    inputCard.classList.add("edit-mode");
+    isEdit = true;
+}
+
+function renderTable(arr) {
+    listTable.innerHTML = "";
+    arr.forEach((v, i) => {
+        listTable.innerHTML += `
+        <tr>
+            <td>${i}</td>
+            <td>${v}</td>
+            <td>
+                <button class="action-btn edit"   onclick="editItem(${i}, '${v.replace(/'/g,"\\'")}')">Edit</button>
+                <button class="action-btn delete" onclick="deleteItem(${i})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function renderChart() {
+    const ctx = timeChart.getContext("2d");
+    if (chart) chart.destroy();
+    const colors    = ["blue","red","yellow","purple","pink","green","brown"];
+    const barColors = timeData.map((_, i) => colors[i % colors.length]);
+    chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: timeLabels,
+            datasets: [{ label: 'Time (ms)', data: timeData, backgroundColor: barColors, borderWidth: 2, tension: 0.3 }]
+        },
+        options: { responsive: true, scales: { y: { beginAtZero: true } } }
+    });
+}
+
+window.onload = () => {
+    fetch('/linkedlist/data')
+        .then(res => res.json())
+        .then(data => {
+            renderTable(data.array);
+            llRender(data.array, null, -1);
+        });
+};
+
+function openInfoModal()  { document.getElementById("infoModal").style.display = "flex"; }
+function closeInfoModal() { document.getElementById("infoModal").style.display = "none"; }
+</script>
+
+</body>
+</html>
